@@ -1,0 +1,1776 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>CoSave — Joint Savings Tracker</title>
+    <style>
+        /* =========================================================
+           Mobile-First, Zero-Dependency, Google Sites Embed Safe CSS
+           ========================================================= */
+        :root {
+            --bg-root: #020617;
+            --bg-card: #0f172a;
+            --bg-elevated: #1e293b;
+            --bg-input: #0b1120;
+            --border: #1e293b;
+            --border-strong: #334155;
+            --text-main: #f8fafc;
+            --text-muted: #94a3b8;
+            --text-dim: #64748b;
+            --emerald: #10b981;
+            --emerald-dark: #059669;
+            --emerald-soft: rgba(16, 185, 129, 0.14);
+            --emerald-border: rgba(16, 185, 129, 0.35);
+            --cyan: #22d3ee;
+            --cyan-soft: rgba(34, 211, 238, 0.14);
+            --cyan-border: rgba(34, 211, 238, 0.35);
+            --amber: #fbbf24;
+            --amber-soft: rgba(251, 191, 36, 0.14);
+            --amber-border: rgba(251, 191, 36, 0.35);
+            --rose: #fb7185;
+            --rose-soft: rgba(251, 113, 133, 0.14);
+            --rose-border: rgba(251, 113, 133, 0.35);
+            --radius-lg: 18px;
+            --radius-md: 13px;
+            --radius-sm: 10px;
+            --radius-pill: 9999px;
+        }
+
+        * {
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        html, body {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            max-width: 100%;
+            overflow-x: hidden;
+            background: var(--bg-root);
+            color: var(--text-main);
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            font-size: 14px;
+            line-height: 1.45;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        .app-shell {
+            width: 100%;
+            max-width: 520px;
+            margin: 0 auto;
+            padding: 12px 12px 24px;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        /* Header */
+        .app-header {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-lg);
+            padding: 12px 14px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+        }
+
+        .brand {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            min-width: 0;
+        }
+
+        .brand-icon {
+            width: 40px;
+            height: 40px;
+            border-radius: 12px;
+            background: linear-gradient(135deg, #34d399, #059669);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #020617;
+            flex-shrink: 0;
+        }
+
+        .brand-text {
+            min-width: 0;
+        }
+
+        .brand-title-row {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .brand-title {
+            margin: 0;
+            font-size: 17px;
+            font-weight: 800;
+            letter-spacing: -0.02em;
+            color: #fff;
+        }
+
+        .cadence-pill {
+            font-size: 10px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.04em;
+            padding: 2px 7px;
+            border-radius: var(--radius-pill);
+            background: var(--emerald-soft);
+            color: #6ee7b7;
+            border: 1px solid var(--emerald-border);
+            white-space: nowrap;
+        }
+
+        .goal-subtitle {
+            margin: 1px 0 0;
+            font-size: 12px;
+            color: var(--text-muted);
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            max-width: 200px;
+        }
+
+        .header-badge-right {
+            display: flex;
+            flex-direction: column;
+            align-items: flex-end;
+            flex-shrink: 0;
+        }
+
+        .streak-chip {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            font-size: 11px;
+            font-weight: 700;
+            padding: 5px 9px;
+            border-radius: var(--radius-pill);
+            background: var(--amber-soft);
+            color: var(--amber);
+            border: 1px solid var(--amber-border);
+            white-space: nowrap;
+        }
+
+        /* Inline Toast Banner (No position:fixed!) */
+        .inline-toast {
+            display: none;
+            align-items: center;
+            gap: 8px;
+            padding: 10px 12px;
+            border-radius: var(--radius-md);
+            font-size: 12.5px;
+            font-weight: 600;
+            border: 1px solid var(--emerald-border);
+            background: rgba(16, 185, 129, 0.16);
+            color: #a7f3d0;
+            animation: fadeSlide 0.2s ease-out;
+        }
+        .inline-toast.is-visible { display: flex; }
+        .inline-toast.is-warning {
+            border-color: var(--amber-border);
+            background: var(--amber-soft);
+            color: #fde68a;
+        }
+        .inline-toast.is-error {
+            border-color: var(--rose-border);
+            background: var(--rose-soft);
+            color: #fecdd3;
+        }
+
+        @keyframes fadeSlide {
+            from { opacity: 0; transform: translateY(-4px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* Alert Banner */
+        .alert-banner {
+            border-radius: var(--radius-lg);
+            padding: 13px 14px;
+            border: 1px solid var(--rose-border);
+            background: linear-gradient(135deg, rgba(251, 113, 133, 0.14), rgba(15, 23, 42, 0.96));
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+        .alert-banner.is-ok {
+            border-color: var(--emerald-border);
+            background: var(--emerald-soft);
+        }
+        .alert-head {
+            display: flex;
+            align-items: flex-start;
+            gap: 10px;
+        }
+        .alert-icon {
+            width: 34px;
+            height: 34px;
+            border-radius: 10px;
+            background: rgba(251, 113, 133, 0.2);
+            color: var(--rose);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+        }
+        .alert-banner.is-ok .alert-icon {
+            background: rgba(16, 185, 129, 0.2);
+            color: #6ee7b7;
+        }
+        .alert-title {
+            margin: 0;
+            font-size: 13.5px;
+            font-weight: 800;
+            color: #fff;
+        }
+        .alert-desc {
+            margin: 2px 0 0;
+            font-size: 12px;
+            color: #cbd5e1;
+        }
+        .alert-actions {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 8px;
+        }
+
+        /* Navigation Tabs (min 44px touch target) */
+        .tab-bar {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 6px;
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-md);
+            padding: 5px;
+        }
+
+        .tab-btn {
+            min-height: 44px;
+            border: 1px solid transparent;
+            background: transparent;
+            color: var(--text-muted);
+            border-radius: 10px;
+            font-size: 11.5px;
+            font-weight: 700;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 3px;
+            cursor: pointer;
+            transition: background 0.15s, color 0.15s, border-color 0.15s;
+            padding: 4px 2px;
+        }
+
+        .tab-btn.is-active {
+            background: var(--emerald-soft);
+            color: #6ee7b7;
+            border-color: var(--emerald-border);
+        }
+
+        /* Tab Panels */
+        .tab-panel {
+            display: none;
+            flex-direction: column;
+            gap: 12px;
+            animation: fadeSlide 0.18s ease-out;
+        }
+        .tab-panel.is-active {
+            display: flex;
+        }
+
+        /* Cards */
+        .card {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-lg);
+            padding: 15px;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .card-label {
+            margin: 0;
+            font-size: 11px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.06em;
+            color: var(--text-muted);
+        }
+
+        .big-money-row {
+            display: flex;
+            align-items: baseline;
+            flex-wrap: wrap;
+            gap: 6px;
+        }
+
+        .big-money {
+            font-size: 28px;
+            font-weight: 800;
+            letter-spacing: -0.025em;
+            color: #fff;
+        }
+
+        .of-target {
+            font-size: 13px;
+            color: var(--text-muted);
+            font-weight: 500;
+        }
+
+        .progress-track {
+            width: 100%;
+            height: 12px;
+            border-radius: var(--radius-pill);
+            background: var(--bg-elevated);
+            overflow: hidden;
+            padding: 2px;
+        }
+
+        .progress-fill {
+            height: 100%;
+            border-radius: var(--radius-pill);
+            background: linear-gradient(90deg, #10b981, #22d3ee);
+            transition: width 0.5s ease;
+        }
+
+        .progress-fill.slim {
+            background: var(--emerald);
+        }
+        .progress-fill.slim.cyan {
+            background: var(--cyan);
+        }
+
+        .meta-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            font-size: 12px;
+            color: var(--text-muted);
+        }
+
+        .stats-grid-3 {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 8px;
+        }
+
+        .stat-box {
+            background: var(--bg-input);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-sm);
+            padding: 9px 8px;
+            text-align: center;
+        }
+        .stat-box .stat-k {
+            font-size: 10px;
+            color: var(--text-dim);
+            font-weight: 600;
+            text-transform: uppercase;
+        }
+        .stat-box .stat-v {
+            font-size: 13px;
+            font-weight: 800;
+            color: #fff;
+            margin-top: 2px;
+        }
+
+        /* Saver Comparison Cards */
+        .saver-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-lg);
+            padding: 14px;
+            display: flex;
+            flex-direction: column;
+            gap: 11px;
+        }
+
+        .saver-top {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+        }
+
+        .saver-id {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            min-width: 0;
+        }
+
+        .avatar {
+            width: 38px;
+            height: 38px;
+            border-radius: 11px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 800;
+            font-size: 15px;
+            flex-shrink: 0;
+        }
+        .avatar.emerald {
+            background: var(--emerald-soft);
+            color: #6ee7b7;
+            border: 1px solid var(--emerald-border);
+        }
+        .avatar.cyan {
+            background: var(--cyan-soft);
+            color: #67e8f9;
+            border: 1px solid var(--cyan-border);
+        }
+
+        .saver-name {
+            margin: 0;
+            font-size: 15px;
+            font-weight: 700;
+            color: #fff;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .saver-sub {
+            margin: 1px 0 0;
+            font-size: 11.5px;
+            color: var(--text-muted);
+        }
+
+        .status-pill {
+            font-size: 11px;
+            font-weight: 700;
+            padding: 4px 9px;
+            border-radius: var(--radius-pill);
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            white-space: nowrap;
+            flex-shrink: 0;
+        }
+        .status-pill.paid {
+            background: var(--emerald-soft);
+            color: #6ee7b7;
+            border: 1px solid var(--emerald-border);
+        }
+        .status-pill.due {
+            background: var(--rose-soft);
+            color: #fda4af;
+            border: 1px solid var(--rose-border);
+        }
+        .status-pill.ahead {
+            background: var(--cyan-soft);
+            color: #67e8f9;
+            border: 1px solid var(--cyan-border);
+        }
+
+        .saver-metrics {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 8px;
+        }
+
+        .metric-mini {
+            background: var(--bg-input);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-sm);
+            padding: 9px 10px;
+        }
+        .metric-mini .k {
+            font-size: 10.5px;
+            color: var(--text-muted);
+        }
+        .metric-mini .v {
+            font-size: 15px;
+            font-weight: 800;
+            color: #fff;
+            margin-top: 2px;
+        }
+        .metric-mini .v.amber {
+            color: var(--amber);
+        }
+
+        /* Buttons (min 44px height) */
+        .btn {
+            min-height: 44px;
+            border-radius: var(--radius-md);
+            border: 1px solid transparent;
+            padding: 0 14px;
+            font-size: 13px;
+            font-weight: 700;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 7px;
+            cursor: pointer;
+            text-decoration: none;
+            transition: opacity 0.15s, transform 0.08s;
+            width: 100%;
+        }
+        .btn:active { transform: scale(0.98); }
+
+        .btn-emerald {
+            background: var(--emerald);
+            color: #020617;
+        }
+        .btn-cyan {
+            background: var(--cyan);
+            color: #020617;
+        }
+        .btn-dark {
+            background: var(--bg-elevated);
+            color: var(--text-main);
+            border-color: var(--border-strong);
+        }
+        .btn-danger-soft {
+            background: var(--rose-soft);
+            color: #fda4af;
+            border-color: var(--rose-border);
+        }
+
+        .btn-row-2 {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 8px;
+        }
+
+        /* Forms */
+        .field {
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+        }
+        .field label {
+            font-size: 11.5px;
+            font-weight: 700;
+            color: var(--text-muted);
+        }
+        .input, .select {
+            min-height: 44px;
+            width: 100%;
+            background: var(--bg-input);
+            border: 1px solid var(--border-strong);
+            border-radius: var(--radius-sm);
+            color: #fff;
+            padding: 0 12px;
+            font-size: 14px;
+            font-family: inherit;
+            outline: none;
+        }
+        .input:focus, .select:focus {
+            border-color: var(--emerald);
+            box-shadow: 0 0 0 2px rgba(16, 185, 129, 0.22);
+        }
+
+        .input-prefix-wrap {
+            position: relative;
+        }
+        .input-prefix {
+            position: absolute;
+            left: 12px;
+            top: 50%;
+            transform: translateY(-50%);
+            font-size: 12px;
+            font-weight: 700;
+            color: var(--text-dim);
+            pointer-events: none;
+        }
+        .input-prefix-wrap .input {
+            padding-left: 38px;
+        }
+
+        .segmented {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 6px;
+            background: var(--bg-input);
+            border: 1px solid var(--border);
+            padding: 4px;
+            border-radius: var(--radius-sm);
+        }
+        .seg-btn {
+            min-height: 40px;
+            border-radius: 8px;
+            border: 1px solid transparent;
+            background: transparent;
+            color: var(--text-muted);
+            font-size: 12.5px;
+            font-weight: 700;
+            cursor: pointer;
+        }
+        .seg-btn.is-deposit-active {
+            background: var(--emerald-soft);
+            color: #6ee7b7;
+            border-color: var(--emerald-border);
+        }
+        .seg-btn.is-withdraw-active {
+            background: var(--rose-soft);
+            color: #fda4af;
+            border-color: var(--rose-border);
+        }
+
+        /* Ledger List (Mobile-friendly cards instead of cramped wide tables) */
+        .filter-row {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 6px;
+        }
+        .filter-chip {
+            min-height: 40px;
+            border-radius: var(--radius-sm);
+            border: 1px solid var(--border-strong);
+            background: var(--bg-input);
+            color: var(--text-muted);
+            font-size: 12px;
+            font-weight: 700;
+            cursor: pointer;
+        }
+        .filter-chip.is-active {
+            background: var(--emerald-soft);
+            color: #6ee7b7;
+            border-color: var(--emerald-border);
+        }
+
+        .ledger-list {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .tx-item {
+            background: var(--bg-input);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-md);
+            padding: 11px 12px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+        }
+        .tx-left {
+            min-width: 0;
+            display: flex;
+            flex-direction: column;
+            gap: 2px;
+        }
+        .tx-top {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            flex-wrap: wrap;
+        }
+        .tx-who {
+            font-size: 11px;
+            font-weight: 700;
+            padding: 2px 7px;
+            border-radius: var(--radius-pill);
+        }
+        .tx-who.u1 {
+            background: var(--emerald-soft);
+            color: #6ee7b7;
+        }
+        .tx-who.u2 {
+            background: var(--cyan-soft);
+            color: #67e8f9;
+        }
+        .tx-date {
+            font-size: 11px;
+            color: var(--text-dim);
+        }
+        .tx-note {
+            font-size: 12.5px;
+            color: #cbd5e1;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            max-width: 190px;
+        }
+        .tx-right {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            flex-shrink: 0;
+        }
+        .tx-amt {
+            font-size: 14px;
+            font-weight: 800;
+        }
+        .tx-amt.dep { color: #34d399; }
+        .tx-amt.wit { color: var(--rose); }
+
+        .icon-del-btn {
+            width: 38px;
+            height: 38px;
+            border-radius: 10px;
+            border: 1px solid var(--border);
+            background: transparent;
+            color: var(--text-dim);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+        }
+        .icon-del-btn:active {
+            background: var(--rose-soft);
+            color: var(--rose);
+        }
+
+        .undo-bar {
+            display: none;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            padding: 10px 12px;
+            border-radius: var(--radius-sm);
+            background: var(--amber-soft);
+            border: 1px solid var(--amber-border);
+            font-size: 12px;
+            color: #fde68a;
+        }
+        .undo-bar.is-visible { display: flex; }
+        .undo-link {
+            background: transparent;
+            border: none;
+            color: #fff;
+            font-weight: 800;
+            text-decoration: underline;
+            font-size: 12px;
+            cursor: pointer;
+            padding: 6px;
+        }
+
+        .split-slider {
+            width: 100%;
+            height: 28px;
+            accent-color: var(--emerald);
+            cursor: pointer;
+        }
+
+        .note-box {
+            background: var(--bg-input);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-sm);
+            padding: 10px 12px;
+            font-size: 11.5px;
+            color: var(--text-muted);
+            line-height: 1.5;
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 26px 12px;
+            color: var(--text-dim);
+            font-size: 12.5px;
+        }
+
+        .footer-tip {
+            text-align: center;
+            font-size: 11px;
+            color: var(--text-dim);
+            padding: 4px 8px;
+        }
+
+        /* Utility spacing */
+        .row-2 {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 8px;
+        }
+        .hidden-file { display: none; }
+    </style>
+</head>
+<body>
+    <main class="app-shell">
+        <!-- Header -->
+        <header class="app-header">
+            <div class="brand">
+                <div class="brand-icon" aria-hidden="true">
+                    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M19 5c-1.5 0-2.8 1.4-3 2-3.5-1.5-11-.3-11 5 0 1.8 0 3 2 4.5V20h4v-2h3v2h4v-4c1-.5 1.7-1 2-2h2v-4h-2c0-1-.5-1.5-1-2V5z"/>
+                        <path d="M2 9v1c0 1.1.9 2 2 2h1"/>
+                        <path d="M16 11h.01"/>
+                    </svg>
+                </div>
+                <div class="brand-text">
+                    <div class="brand-title-row">
+                        <h1 class="brand-title">CoSave</h1>
+                        <span id="cadenceBadge" class="cadence-pill">Daily</span>
+                    </div>
+                    <p id="headerGoalTitle" class="goal-subtitle">Thailand Trip Fund</p>
+                </div>
+            </div>
+            <div class="header-badge-right">
+                <span id="jointStreakChip" class="streak-chip" title="Combined joint streak">
+                    <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M13 2s4 4.1 4 8a5 5 0 0 1-10 0c0-1.6.7-3.4 1.8-5.1C9.5 6.8 10.6 7 11.4 6 12.1 5 12.5 3.6 13 2Z"/></svg>
+                    <span id="jointStreakText">0 streak</span>
+                </span>
+            </div>
+        </header>
+
+        <!-- Inline Toast (replaces fixed popup) -->
+        <div id="inlineToast" class="inline-toast" role="status" aria-live="polite">
+            <span id="inlineToastText">Saved!</span>
+        </div>
+
+        <!-- Prominent Missed-Share Alert Banner -->
+        <section id="alertBanner" class="alert-banner"></section>
+
+        <!-- Mobile App Navigation Tabs -->
+        <nav class="tab-bar" role="tablist" aria-label="CoSave navigation">
+            <button type="button" class="tab-btn is-active" data-tab="overview" role="tab" aria-selected="true">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 13h8V3H3zM13 21h8V11h-8zM13 3h8v6h-8zM3 21h8v-6H3z"/></svg>
+                <span>Overview</span>
+            </button>
+            <button type="button" class="tab-btn" data-tab="log" role="tab" aria-selected="false">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg>
+                <span>Log</span>
+            </button>
+            <button type="button" class="tab-btn" data-tab="history" role="tab" aria-selected="false">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h6"/></svg>
+                <span>History</span>
+            </button>
+            <button type="button" class="tab-btn" data-tab="setup" role="tab" aria-selected="false">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.604.852.997 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+                <span>Setup</span>
+            </button>
+        </nav>
+
+        <!-- TAB 1: OVERVIEW -->
+        <section id="panel-overview" class="tab-panel is-active">
+            <!-- Total Goal Card -->
+            <div class="card">
+                <div class="meta-row">
+                    <p class="card-label">Total Joint Savings</p>
+                    <span id="goalStatusPill" class="status-pill paid">On Track</span>
+                </div>
+                <div class="big-money-row">
+                    <span id="totalSavedDisplay" class="big-money">Rs. 0</span>
+                    <span class="of-target">of <span id="targetAmountDisplay">Rs. 250,000</span></span>
+                </div>
+                <div class="progress-track">
+                    <div id="overallProgressBar" class="progress-fill" style="width: 0%;"></div>
+                </div>
+                <div class="meta-row">
+                    <span id="progressPercentText" style="color: #34d399; font-weight: 700;">0%</span>
+                    <span id="splitRatioLegend">50% / 50%</span>
+                </div>
+                <div class="stats-grid-3">
+                    <div class="stat-box">
+                        <div class="stat-k">Remaining</div>
+                        <div id="remainingBalanceText" class="stat-v">Rs. 0</div>
+                    </div>
+                    <div class="stat-box">
+                        <div class="stat-k">Days Left</div>
+                        <div id="daysRemainingDisplay" class="stat-v">60d</div>
+                    </div>
+                    <div class="stat-box">
+                        <div class="stat-k">Reminder</div>
+                        <div id="reminderTimeDisplay" class="stat-v">20:00</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Saver 1 Card -->
+            <div class="saver-card">
+                <div class="saver-top">
+                    <div class="saver-id">
+                        <div id="avatar1" class="avatar emerald">P</div>
+                        <div style="min-width:0;">
+                            <h3 id="cardName1" class="saver-name">Prabashwara</h3>
+                            <p id="cardSplit1" class="saver-sub">50% • Goal: Rs. 125,000</p>
+                        </div>
+                    </div>
+                    <span id="statusBadge1" class="status-pill paid">Paid</span>
+                </div>
+                <div class="saver-metrics">
+                    <div class="metric-mini">
+                        <div class="k">Contributed</div>
+                        <div id="totalContributed1" class="v">Rs. 0</div>
+                    </div>
+                    <div class="metric-mini">
+                        <div class="k">Need / <span class="period-word">Day</span></div>
+                        <div id="paceShare1" class="v amber">Rs. 0</div>
+                    </div>
+                </div>
+                <div class="progress-track" style="height: 9px;">
+                    <div id="personalBar1" class="progress-fill slim" style="width: 0%;"></div>
+                </div>
+                <div class="meta-row">
+                    <span id="personalPct1" style="color:#6ee7b7; font-weight:700;">0%</span>
+                    <span id="streak1" style="color:var(--amber); font-weight:700;">Streak: 0</span>
+                </div>
+                <div class="btn-row-2">
+                    <button type="button" class="btn btn-emerald" onclick="oneTapLog('user1')">+ Log My Share</button>
+                    <a id="waLink1" href="#" target="_blank" rel="noopener" class="btn btn-dark">WhatsApp Nudge</a>
+                </div>
+            </div>
+
+            <!-- Saver 2 Card -->
+            <div class="saver-card">
+                <div class="saver-top">
+                    <div class="saver-id">
+                        <div id="avatar2" class="avatar cyan">F</div>
+                        <div style="min-width:0;">
+                            <h3 id="cardName2" class="saver-name">Friend</h3>
+                            <p id="cardSplit2" class="saver-sub">50% • Goal: Rs. 125,000</p>
+                        </div>
+                    </div>
+                    <span id="statusBadge2" class="status-pill due">Due</span>
+                </div>
+                <div class="saver-metrics">
+                    <div class="metric-mini">
+                        <div class="k">Contributed</div>
+                        <div id="totalContributed2" class="v">Rs. 0</div>
+                    </div>
+                    <div class="metric-mini">
+                        <div class="k">Need / <span class="period-word">Day</span></div>
+                        <div id="paceShare2" class="v amber">Rs. 0</div>
+                    </div>
+                </div>
+                <div class="progress-track" style="height: 9px;">
+                    <div id="personalBar2" class="progress-fill slim cyan" style="width: 0%;"></div>
+                </div>
+                <div class="meta-row">
+                    <span id="personalPct2" style="color:#67e8f9; font-weight:700;">0%</span>
+                    <span id="streak2" style="color:var(--amber); font-weight:700;">Streak: 0</span>
+                </div>
+                <div class="btn-row-2">
+                    <button type="button" class="btn btn-cyan" onclick="oneTapLog('user2')">+ Log Friend's</button>
+                    <a id="waLink2" href="#" target="_blank" rel="noopener" class="btn btn-dark">WhatsApp Nudge</a>
+                </div>
+            </div>
+        </section>
+
+        <!-- TAB 2: LOG -->
+        <section id="panel-log" class="tab-panel">
+            <div class="card">
+                <p class="card-label">1-Tap Quick Shares</p>
+                <div class="btn-row-2">
+                    <button type="button" id="quickBtn1" class="btn btn-emerald" onclick="oneTapLog('user1')">+ Rs. 0</button>
+                    <button type="button" id="quickBtn2" class="btn btn-cyan" onclick="oneTapLog('user2')">+ Rs. 0</button>
+                </div>
+            </div>
+
+            <div class="card">
+                <p class="card-label">Custom Deposit / Withdrawal</p>
+                <form id="txForm" style="display:flex; flex-direction:column; gap:11px;">
+                    <div class="segmented">
+                        <button type="button" id="typeDepositBtn" class="seg-btn is-deposit-active">+ Deposit</button>
+                        <button type="button" id="typeWithdrawBtn" class="seg-btn">- Withdrawal</button>
+                    </div>
+                    <input type="hidden" id="txType" value="deposit">
+
+                    <div class="field">
+                        <label for="txUser">Saver</label>
+                        <select id="txUser" class="select">
+                            <option value="user1">Prabashwara</option>
+                            <option value="user2">Friend</option>
+                        </select>
+                    </div>
+
+                    <div class="row-2">
+                        <div class="field">
+                            <label for="txAmount">Amount (Rs.)</label>
+                            <div class="input-prefix-wrap">
+                                <span class="input-prefix">Rs.</span>
+                                <input id="txAmount" class="input" type="number" min="1" step="any" required placeholder="2000">
+                            </div>
+                        </div>
+                        <div class="field">
+                            <label for="txDate">Date</label>
+                            <input id="txDate" class="input" type="date" required>
+                        </div>
+                    </div>
+
+                    <div class="field">
+                        <label for="txNote">Note (optional)</label>
+                        <input id="txNote" class="input" type="text" placeholder="e.g. Bank transfer">
+                    </div>
+
+                    <button type="submit" class="btn btn-emerald">Save Transaction</button>
+                </form>
+            </div>
+        </section>
+
+        <!-- TAB 3: HISTORY -->
+        <section id="panel-history" class="tab-panel">
+            <div class="card">
+                <div class="meta-row">
+                    <p class="card-label">Transaction Ledger</p>
+                    <span id="ledgerCountLabel" style="font-size:11px;">0 entries</span>
+                </div>
+
+                <div class="filter-row">
+                    <button type="button" class="filter-chip is-active" data-filter="all">All</button>
+                    <button type="button" id="filterChip1" class="filter-chip" data-filter="user1">Prabashwara</button>
+                    <button type="button" id="filterChip2" class="filter-chip" data-filter="user2">Friend</button>
+                </div>
+
+                <div id="undoBar" class="undo-bar">
+                    <span>Entry deleted.</span>
+                    <button type="button" id="undoDeleteBtn" class="undo-link">Undo</button>
+                </div>
+
+                <div id="ledgerList" class="ledger-list"></div>
+                <div id="emptyLedger" class="empty-state" style="display:none;">
+                    No transactions here yet. Tap <strong>Log</strong> to add your share!
+                </div>
+            </div>
+        </section>
+
+        <!-- TAB 4: SETUP -->
+        <section id="panel-setup" class="tab-panel">
+            <div class="card">
+                <p class="card-label">Goal Configuration</p>
+                <form id="settingsForm" style="display:flex; flex-direction:column; gap:11px;">
+                    <div class="field">
+                        <label for="setGoalTitle">Goal Name</label>
+                        <input id="setGoalTitle" class="input" type="text" required>
+                    </div>
+                    <div class="row-2">
+                        <div class="field">
+                            <label for="setTargetAmount">Total Target (Rs.)</label>
+                            <input id="setTargetAmount" class="input" type="number" min="100" step="any" required>
+                        </div>
+                        <div class="field">
+                            <label for="setTargetDate">Target Date</label>
+                            <input id="setTargetDate" class="input" type="date" required>
+                        </div>
+                    </div>
+                    <div class="row-2">
+                        <div class="field">
+                            <label for="setName1">Saver A Name</label>
+                            <input id="setName1" class="input" type="text" required>
+                        </div>
+                        <div class="field">
+                            <label for="setName2">Saver B Name</label>
+                            <input id="setName2" class="input" type="text" required>
+                        </div>
+                    </div>
+
+                    <div class="field">
+                        <div class="meta-row" style="font-size:12px; font-weight:700;">
+                            <span id="splitPreview1" style="color:#6ee7b7;">Prabashwara: 50%</span>
+                            <span id="splitPreview2" style="color:#67e8f9;">Friend: 50%</span>
+                        </div>
+                        <input id="setSplit1" class="split-slider" type="range" min="10" max="90" step="5" value="50">
+                    </div>
+
+                    <div class="row-2">
+                        <div class="field">
+                            <label for="setCadence">Cadence</label>
+                            <select id="setCadence" class="select">
+                                <option value="daily">Daily Shares</option>
+                                <option value="weekly">Weekly Shares</option>
+                            </select>
+                        </div>
+                        <div class="field">
+                            <label for="setReminderTime">Reminder Time</label>
+                            <input id="setReminderTime" class="input" type="time" required>
+                        </div>
+                    </div>
+
+                    <button type="submit" class="btn btn-emerald">Save Goal Setup</button>
+                </form>
+            </div>
+
+            <!-- Alerts & Backup -->
+            <div class="card">
+                <p class="card-label">Notifications & Data</p>
+                <button type="button" id="pushToggleBtn" class="btn btn-dark">Enable Push Alerts</button>
+                <div id="pushNote" class="note-box">
+                    Tip: Some mobile browsers block Notification API popups inside Google Sites iframes. Use the <strong>WhatsApp Nudge</strong> buttons for reliable reminders.
+                </div>
+
+                <div class="btn-row-2">
+                    <button type="button" id="exportCsvBtn" class="btn btn-dark">Export CSV</button>
+                    <button type="button" id="exportJsonBtn" class="btn btn-dark">Backup JSON</button>
+                </div>
+                <label class="btn btn-dark" for="importJsonInput">
+                    Import JSON Backup
+                    <input type="file" id="importJsonInput" accept=".json" class="hidden-file">
+                </label>
+                <button type="button" id="resetDemoBtn" class="btn btn-danger-soft">Reset Sample Data</button>
+            </div>
+        </section>
+
+        <footer class="footer-tip">
+            Google Sites Tip: Embed via <strong>Insert &rarr; Embed &rarr; Embed code</strong>. Saved locally on this device.
+        </footer>
+    </main>
+
+    <script>
+        /* =========================================================
+           CoSave — Safe Iframe Storage & Logic
+           ========================================================= */
+        const STORAGE_KEY = 'cosave_mobile_embed_v2';
+        let memoryFallback = null;
+        let activeFilter = 'all';
+        let lastDeletedTx = null;
+        let toastTimer = null;
+
+        function safeGetItem(key) {
+            try {
+                return window.localStorage.getItem(key);
+            } catch (e) {
+                return memoryFallback;
+            }
+        }
+
+        function safeSetItem(key, val) {
+            try {
+                window.localStorage.setItem(key, val);
+            } catch (e) {
+                memoryFallback = val;
+            }
+        }
+
+        function formatRs(amount) {
+            const num = Math.round(Number(amount) || 0);
+            return 'Rs. ' + num.toLocaleString('en-US');
+        }
+
+        function getTodayStr() {
+            const d = new Date();
+            const local = new Date(d.getTime() - d.getTimezoneOffset() * 60000);
+            return local.toISOString().split('T')[0];
+        }
+
+        function addDaysStr(days) {
+            const d = new Date();
+            d.setDate(d.getDate() + days);
+            const local = new Date(d.getTime() - d.getTimezoneOffset() * 60000);
+            return local.toISOString().split('T')[0];
+        }
+
+        function getStartOfWeekStr(dateStr) {
+            const d = new Date(dateStr + 'T00:00:00');
+            const day = d.getDay();
+            const diff = day === 0 ? -6 : 1 - day;
+            d.setDate(d.getDate() + diff);
+            const local = new Date(d.getTime() - d.getTimezoneOffset() * 60000);
+            return local.toISOString().split('T')[0];
+        }
+
+        function getDefaultState() {
+            return {
+                settings: {
+                    goalTitle: 'Thailand Trip Fund',
+                    targetAmount: 250000,
+                    targetDate: addDaysStr(60),
+                    user1Name: 'Prabashwara',
+                    user2Name: 'Friend',
+                    split1: 50,
+                    cadence: 'daily',
+                    reminderTime: '20:00',
+                    pushEnabled: false
+                },
+                transactions: [
+                    { id: 't1', user: 'user1', type: 'deposit', amount: 15000, date: addDaysStr(-5), note: 'Kickoff share' },
+                    { id: 't2', user: 'user2', type: 'deposit', amount: 15000, date: addDaysStr(-5), note: 'Kickoff share' },
+                    { id: 't3', user: 'user1', type: 'deposit', amount: 2000, date: addDaysStr(-1), note: 'Daily share' },
+                    { id: 't4', user: 'user2', type: 'deposit', amount: 2000, date: addDaysStr(-1), note: 'Daily share' },
+                    { id: 't5', user: 'user1', type: 'deposit', amount: 2000, date: getTodayStr(), note: 'Today share' }
+                ]
+            };
+        }
+
+        let state = loadState();
+
+        function loadState() {
+            try {
+                const raw = safeGetItem(STORAGE_KEY);
+                if (!raw) return getDefaultState();
+                const parsed = JSON.parse(raw);
+                if (!parsed || !parsed.settings || !Array.isArray(parsed.transactions)) {
+                    return getDefaultState();
+                }
+                return parsed;
+            } catch (e) {
+                return getDefaultState();
+            }
+        }
+
+        function saveState() {
+            try {
+                safeSetItem(STORAGE_KEY, JSON.stringify(state));
+            } catch (e) {
+                // Silent safe fallback
+            }
+        }
+
+        function showToast(msg, kind) {
+            const el = document.getElementById('inlineToast');
+            const text = document.getElementById('inlineToastText');
+            text.textContent = msg;
+            el.className = 'inline-toast is-visible' + (kind === 'warning' ? ' is-warning' : kind === 'error' ? ' is-error' : '');
+            clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => el.classList.remove('is-visible'), 3000);
+        }
+
+        function hasPaidCurrentPeriod(userKey) {
+            const today = getTodayStr();
+            const isDaily = state.settings.cadence === 'daily';
+            const weekStart = getStartOfWeekStr(today);
+            return state.transactions.some(tx => {
+                if (tx.user !== userKey || tx.type !== 'deposit') return false;
+                return isDaily ? tx.date === today : (tx.date >= weekStart && tx.date <= today);
+            });
+        }
+
+        function calculateStreak(userKey) {
+            const isDaily = state.settings.cadence === 'daily';
+            const dates = new Set(
+                state.transactions
+                    .filter(tx => tx.user === userKey && tx.type === 'deposit')
+                    .map(tx => isDaily ? tx.date : getStartOfWeekStr(tx.date))
+            );
+            if (dates.size === 0) return 0;
+
+            let streak = 0;
+            const cursor = new Date();
+            const fmt = () => {
+                const s = new Date(cursor.getTime() - cursor.getTimezoneOffset() * 60000).toISOString().split('T')[0];
+                return isDaily ? s : getStartOfWeekStr(s);
+            };
+            let key = fmt();
+            if (!dates.has(key)) {
+                cursor.setDate(cursor.getDate() - (isDaily ? 1 : 7));
+                key = fmt();
+            }
+            while (dates.has(key)) {
+                streak++;
+                cursor.setDate(cursor.getDate() - (isDaily ? 1 : 7));
+                key = fmt();
+            }
+            return streak;
+        }
+
+        function computeMetrics() {
+            const s = state.settings;
+            const split1 = Number(s.split1) || 50;
+            const split2 = 100 - split1;
+            let total1 = 0, total2 = 0;
+
+            state.transactions.forEach(tx => {
+                const v = (tx.type === 'withdrawal' ? -1 : 1) * (Number(tx.amount) || 0);
+                if (tx.user === 'user1') total1 += v;
+                else total2 += v;
+            });
+
+            const totalSaved = total1 + total2;
+            const target = Math.max(1, Number(s.targetAmount) || 1);
+            const remaining = Math.max(0, target - totalSaved);
+            const progressPct = Math.min(100, Math.max(0, (totalSaved / target) * 100));
+
+            const todayD = new Date(getTodayStr() + 'T00:00:00');
+            const targetD = new Date(s.targetDate + 'T00:00:00');
+            const diffMs = targetD - todayD;
+            const daysRemaining = Math.max(1, Math.ceil(diffMs / 86400000));
+            const isPastDue = diffMs < 0 && remaining > 0;
+
+            const target1 = target * (split1 / 100);
+            const target2 = target * (split2 / 100);
+            const rem1 = Math.max(0, target1 - total1);
+            const rem2 = Math.max(0, target2 - total2);
+
+            const isDaily = s.cadence === 'daily';
+            const share1 = isDaily ? (rem1 / daysRemaining) : ((rem1 / daysRemaining) * Math.min(7, daysRemaining));
+            const share2 = isDaily ? (rem2 / daysRemaining) : ((rem2 / daysRemaining) * Math.min(7, daysRemaining));
+
+            const paid1 = hasPaidCurrentPeriod('user1');
+            const paid2 = hasPaidCurrentPeriod('user2');
+            const streak1 = calculateStreak('user1');
+            const streak2 = calculateStreak('user2');
+
+            return {
+                split1, split2, total1, total2, totalSaved, target, remaining, progressPct,
+                target1, target2, daysRemaining, isPastDue, share1, share2,
+                paid1, paid2, streak1, streak2,
+                jointStreak: Math.min(streak1, streak2)
+            };
+        }
+
+        function buildNudgeMessage(userKey, m) {
+            const s = state.settings;
+            const name = userKey === 'user1' ? s.user1Name : s.user2Name;
+            const dueAmt = Math.ceil(userKey === 'user1' ? m.share1 : m.share2);
+            const pWord = s.cadence === 'daily' ? "today's" : "this week's";
+            return `Hey ${name}! Friendly CoSave reminder for "${s.goalTitle}" — ${pWord} share is ${formatRs(dueAmt)}. Saved so far: ${formatRs(m.totalSaved)} / ${formatRs(m.target)} (${m.progressPct.toFixed(1)}%). ${m.daysRemaining} days left!`;
+        }
+
+        function buildWhatsAppUrl(msg) {
+            return 'https://wa.me/?text=' + encodeURIComponent(msg);
+        }
+
+        function copyTextSafe(text, label) {
+            const ta = document.createElement('textarea');
+            ta.value = text;
+            ta.style.position = 'fixed';
+            ta.style.opacity = '0';
+            document.body.appendChild(ta);
+            ta.focus();
+            ta.select();
+            try {
+                document.execCommand('copy');
+                showToast(label || 'Copied to clipboard!');
+            } catch (e) {
+                showToast('Copy not supported here.', 'error');
+            }
+            document.body.removeChild(ta);
+        }
+
+        window.copyNudge = function(userKey) {
+            const m = computeMetrics();
+            const msg = buildNudgeMessage(userKey, m);
+            copyTextSafe(msg, 'WhatsApp nudge text copied!');
+        };
+
+        window.oneTapLog = function(userKey) {
+            const m = computeMetrics();
+            const isDaily = state.settings.cadence === 'daily';
+            const amt = Math.max(100, Math.ceil(userKey === 'user1' ? m.share1 : m.share2));
+            const name = userKey === 'user1' ? state.settings.user1Name : state.settings.user2Name;
+
+            state.transactions.push({
+                id: 'tx_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+                user: userKey,
+                type: 'deposit',
+                amount: amt,
+                date: getTodayStr(),
+                note: `${isDaily ? 'Daily' : 'Weekly'} quick share`
+            });
+            saveState();
+            render();
+            showToast(`Logged ${formatRs(amt)} for ${name}!`);
+        };
+
+        window.deleteTx = function(id) {
+            const idx = state.transactions.findIndex(t => t.id === id);
+            if (idx === -1) return;
+            lastDeletedTx = state.transactions[idx];
+            state.transactions.splice(idx, 1);
+            saveState();
+            render();
+            document.getElementById('undoBar').classList.add('is-visible');
+        };
+
+        function escapeHtml(str) {
+            return String(str).replace(/[&<>"']/g, s => ({
+                '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+            }[s]));
+        }
+
+        function render() {
+            const s = state.settings;
+            const m = computeMetrics();
+            const isDaily = s.cadence === 'daily';
+            const periodWord = isDaily ? 'Day' : 'Week';
+
+            // Header
+            document.getElementById('cadenceBadge').textContent = isDaily ? 'Daily' : 'Weekly';
+            document.getElementById('headerGoalTitle').textContent = s.goalTitle;
+            document.getElementById('jointStreakText').textContent = `${m.jointStreak} joint`;
+
+            // Overview Goal Card
+            document.getElementById('totalSavedDisplay').textContent = formatRs(m.totalSaved);
+            document.getElementById('targetAmountDisplay').textContent = formatRs(m.target);
+            document.getElementById('overallProgressBar').style.width = m.progressPct + '%';
+            document.getElementById('progressPercentText').textContent = m.progressPct.toFixed(1) + '% complete';
+            document.getElementById('splitRatioLegend').textContent = `${s.user1Name} ${m.split1}% / ${s.user2Name} ${m.split2}%`;
+            document.getElementById('remainingBalanceText').textContent = formatRs(m.remaining);
+            document.getElementById('daysRemainingDisplay').textContent = m.isPastDue ? 'Overdue' : `${m.daysRemaining}d`;
+            document.getElementById('reminderTimeDisplay').textContent = s.reminderTime;
+
+            const statusPill = document.getElementById('goalStatusPill');
+            if (m.remaining === 0) {
+                statusPill.textContent = 'Goal Reached';
+                statusPill.className = 'status-pill ahead';
+            } else if (!m.paid1 || !m.paid2) {
+                statusPill.textContent = 'Missed Share';
+                statusPill.className = 'status-pill due';
+            } else {
+                statusPill.textContent = 'On Track';
+                statusPill.className = 'status-pill paid';
+            }
+
+            // Period labels
+            document.querySelectorAll('.period-word').forEach(el => el.textContent = periodWord);
+
+            // Saver Cards
+            renderSaver(1, s.user1Name, m.split1, m.target1, m.total1, m.share1, m.streak1, m.paid1, 'user1', m);
+            renderSaver(2, s.user2Name, m.split2, m.target2, m.total2, m.share2, m.streak2, m.paid2, 'user2', m);
+
+            // Quick Buttons in Log Tab
+            document.getElementById('quickBtn1').textContent = `+ ${s.user1Name} (${formatRs(Math.ceil(m.share1))})`;
+            document.getElementById('quickBtn2').textContent = `+ ${s.user2Name} (${formatRs(Math.ceil(m.share2))})`;
+
+            // Missed-share alert banner
+            renderAlertBanner(m);
+
+            // Sync dropdowns & filters
+            const txUser = document.getElementById('txUser');
+            txUser.options[0].textContent = s.user1Name;
+            txUser.options[1].textContent = s.user2Name;
+            document.getElementById('filterChip1').textContent = s.user1Name;
+            document.getElementById('filterChip2').textContent = s.user2Name;
+
+            // Ledger
+            renderLedger();
+
+            // Push button label
+            const pushBtn = document.getElementById('pushToggleBtn');
+            if (s.pushEnabled && typeof Notification !== 'undefined' && Notification.permission === 'granted') {
+                pushBtn.textContent = 'Push Alerts Enabled';
+            } else {
+                pushBtn.textContent = 'Enable Push Alerts';
+            }
+        }
+
+        function renderSaver(idx, name, split, target, contributed, share, streak, paid, userKey, m) {
+            document.getElementById(`avatar${idx}`).textContent = (name.trim()[0] || 'U').toUpperCase();
+            document.getElementById(`cardName${idx}`).textContent = name;
+            document.getElementById(`cardSplit${idx}`).textContent = `${split}% • Goal: ${formatRs(target)}`;
+            document.getElementById(`totalContributed${idx}`).textContent = formatRs(contributed);
+            document.getElementById(`paceShare${idx}`).textContent = formatRs(Math.ceil(share));
+
+            const pct = Math.min(100, Math.max(0, (contributed / Math.max(1, target)) * 100));
+            document.getElementById(`personalBar${idx}`).style.width = pct + '%';
+            document.getElementById(`personalPct${idx}`).textContent = pct.toFixed(1) + '%';
+            document.getElementById(`streak${idx}`).textContent = `Streak: ${streak}`;
+
+            const badge = document.getElementById(`statusBadge${idx}`);
+            if (contributed >= target) {
+                badge.className = 'status-pill ahead';
+                badge.textContent = 'Ahead';
+            } else if (paid) {
+                badge.className = 'status-pill paid';
+                badge.textContent = 'Paid';
+            } else {
+                badge.className = 'status-pill due';
+                badge.textContent = 'Due';
+            }
+
+            const msg = buildNudgeMessage(userKey, m);
+            document.getElementById(`waLink${idx}`).href = buildWhatsAppUrl(msg);
+        }
+
+        function renderAlertBanner(m) {
+            const banner = document.getElementById('alertBanner');
+            const s = state.settings;
+            const pText = s.cadence === 'daily' ? "today's" : "this week's";
+
+            const missing = [];
+            if (!m.paid1 && m.total1 < m.target1) missing.push({ key: 'user1', label: `${s.user1Name} (${formatRs(Math.ceil(m.share1))})` });
+            if (!m.paid2 && m.total2 < m.target2) missing.push({ key: 'user2', label: `${s.user2Name} (${formatRs(Math.ceil(m.share2))})` });
+
+            if (m.remaining === 0) {
+                banner.className = 'alert-banner is-ok';
+                banner.innerHTML = `
+                    <div class="alert-head">
+                        <div class="alert-icon">&#10003;</div>
+                        <div>
+                            <h2 class="alert-title">Goal Reached!</h2>
+                            <p class="alert-desc">You and ${escapeHtml(s.user2Name)} saved ${formatRs(m.totalSaved)} for ${escapeHtml(s.goalTitle)}.</p>
+                        </div>
+                    </div>
+                `;
+                return;
+            }
+
+            if (missing.length === 0) {
+                banner.className = 'alert-banner is-ok';
+                banner.innerHTML = `
+                    <div class="alert-head">
+                        <div class="alert-icon">&#10003;</div>
+                        <div>
+                            <h2 class="alert-title">All caught up for ${pText} share!</h2>
+                            <p class="alert-desc">Both savers have logged their contributions. Joint streak: ${m.jointStreak}.</p>
+                        </div>
+                    </div>
+                `;
+                return;
+            }
+
+            const nudgeKey = missing.some(x => x.key === 'user2') ? 'user2' : 'user1';
+            const waUrl = buildWhatsAppUrl(buildNudgeMessage(nudgeKey, m));
+            banner.className = 'alert-banner';
+            banner.innerHTML = `
+                <div class="alert-head">
+                    <div class="alert-icon">!</div>
+                    <div>
+                        <h2 class="alert-title">Missed ${s.cadence === 'daily' ? 'Daily' : 'Weekly'} Share Alert</h2>
+                        <p class="alert-desc">Overdue for ${pText} share: <strong>${escapeHtml(missing.map(x => x.label).join(' & '))}</strong>.</p>
+                    </div>
+                </div>
+                <div class="alert-actions">
+                    <a href="${waUrl}" target="_blank" rel="noopener" class="btn btn-emerald">WhatsApp Nudge</a>
+                    <button type="button" class="btn btn-dark" onclick="copyNudge('${nudgeKey}')">Copy Nudge</button>
+                </div>
+            `;
+        }
+
+        function renderLedger() {
+            const list = document.getElementById('ledgerList');
+            const empty = document.getElementById('emptyLedger');
+            const filtered = [...state.transactions]
+                .filter(tx => activeFilter === 'all' || tx.user === activeFilter)
+                .sort((a, b) => b.date.localeCompare(a.date) || b.id.localeCompare(a.id));
+
+            document.getElementById('ledgerCountLabel').textContent = `${filtered.length} entr${filtered.length === 1 ? 'y' : 'ies'}`;
+
+            if (filtered.length === 0) {
+                list.innerHTML = '';
+                empty.style.display = 'block';
+                return;
+            }
+            empty.style.display = 'none';
+
+            list.innerHTML = filtered.map(tx => {
+                const isU1 = tx.user === 'user1';
+                const who = isU1 ? state.settings.user1Name : state.settings.user2Name;
+                const isWit = tx.type === 'withdrawal';
+                return `
+                    <div class="tx-item">
+                        <div class="tx-left">
+                            <div class="tx-top">
+                                <span class="tx-who ${isU1 ? 'u1' : 'u2'}">${escapeHtml(who)}</span>
+                                <span class="tx-date">${tx.date}</span>
+                            </div>
+                            <span class="tx-note">${escapeHtml(tx.note || (isWit ? 'Withdrawal' : 'Deposit'))}</span>
+                        </div>
+                        <div class="tx-right">
+                            <span class="tx-amt ${isWit ? 'wit' : 'dep'}">${isWit ? '-' : '+'}${formatRs(tx.amount)}</span>
+                            <button type="button" class="icon-del-btn" onclick="deleteTx('${tx.id}')" aria-label="Delete entry">
+                                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6"/></svg>
+                            </button>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        // Tabs
+        document.querySelectorAll('.tab-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                const target = btn.getAttribute('data-tab');
+                document.querySelectorAll('.tab-btn').forEach(b => {
+                    const active = b === btn;
+                    b.classList.toggle('is-active', active);
+                    b.setAttribute('aria-selected', active ? 'true' : 'false');
+                });
+                document.querySelectorAll('.tab-panel').forEach(p => {
+                    p.classList.toggle('is-active', p.id === 'panel-' + target);
+                });
+                if (target === 'setup') populateSetupForm();
+            });
+        });
+
+        // Filter chips
+        document.querySelectorAll('.filter-chip').forEach(chip => {
+            chip.addEventListener('click', () => {
+                activeFilter = chip.getAttribute('data-filter');
+                document.querySelectorAll('.filter-chip').forEach(c => c.classList.toggle('is-active', c === chip));
+                renderLedger();
+            });
+        });
+
+        // Undo delete
+        document.getElementById('undoDeleteBtn').addEventListener('click', () => {
+            if (!lastDeletedTx) return;
+            state.transactions.push(lastDeletedTx);
+            lastDeletedTx = null;
+            document.getElementById('undoBar').classList.remove('is-visible');
+            saveState();
+            render();
+            showToast('Entry restored.');
+        });
+
+        // Deposit / Withdrawal segmented toggle
+        const depBtn = document.getElementById('typeDepositBtn');
+        const witBtn = document.getElementById('typeWithdrawBtn');
+        depBtn.addEventListener('click', () => {
+            document.getElementById('txType').value = 'deposit';
+            depBtn.className = 'seg-btn is-deposit-active';
+            witBtn.className = 'seg-btn';
+        });
+        witBtn.addEventListener('click', () => {
+            document.getElementById('txType').value = 'withdrawal';
+            witBtn.className = 'seg-btn is-withdraw-active';
+            depBtn.className = 'seg-btn';
+        });
+
+        // Custom transaction submit
+        document.getElementById('txForm').addEventListener('submit', e => {
+            e.preventDefault();
+            const type = document.getElementById('txType').value;
+            const user = document.getElementById('txUser').value;
+            const amount = parseFloat(document.getElementById('txAmount').value);
+            const date = document.getElementById('txDate').value || getTodayStr();
+            const note = document.getElementById('txNote').value.trim();
+
+            if (!amount || amount <= 0) {
+                showToast('Enter a valid amount.', 'error');
+                return;
+            }
+            state.transactions.push({
+                id: 'tx_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+                user, type, amount, date, note
+            });
+            saveState();
+            render();
+            e.target.reset();
+            document.getElementById('txDate').value = getTodayStr();
+            document.getElementById('txType').value = 'deposit';
+            depBtn.className = 'seg-btn is-deposit-active';
+            witBtn.className = 'seg-btn';
+            showToast(`Saved ${type === 'deposit' ? '+' : '-'}${formatRs(amount)}`);
+        });
+
+        // Setup form
+        function updateSplitPreview() {
+            const v1 = parseInt(document.getElementById('setSplit1').value, 10) || 50;
+            const n1 = document.getElementById('setName1').value || 'Saver A';
+            const n2 = document.getElementById('setName2').value || 'Saver B';
+            document.getElementById('splitPreview1').textContent = `${n1}: ${v1}%`;
+            document.getElementById('splitPreview2').textContent = `${n2}: ${100 - v1}%`;
+        }
+
+        function populateSetupForm() {
+            const s = state.settings;
+            document.getElementById('setGoalTitle').value = s.goalTitle;
+            document.getElementById('setTargetAmount').value = s.targetAmount;
+            document.getElementById('setTargetDate').value = s.targetDate;
+            document.getElementById('setName1').value = s.user1Name;
+            document.getElementById('setName2').value = s.user2Name;
+            document.getElementById('setSplit1').value = s.split1;
+            document.getElementById('setCadence').value = s.cadence;
+            document.getElementById('setReminderTime').value = s.reminderTime;
+            updateSplitPreview();
+        }
+
+        document.getElementById('setSplit1').addEventListener('input', updateSplitPreview);
+        document.getElementById('setName1').addEventListener('input', updateSplitPreview);
+        document.getElementById('setName2').addEventListener('input', updateSplitPreview);
+
+        document.getElementById('settingsForm').addEventListener('submit', e => {
+            e.preventDefault();
+            state.settings = {
+                ...state.settings,
+                goalTitle: document.getElementById('setGoalTitle').value.trim() || 'Shared Goal',
+                targetAmount: Math.max(100, parseFloat(document.getElementById('setTargetAmount').value) || 100000),
+                targetDate: document.getElementById('setTargetDate').value || addDaysStr(60),
+                user1Name: document.getElementById('setName1').value.trim() || 'Prabashwara',
+                user2Name: document.getElementById('setName2').value.trim() || 'Friend',
+                split1: parseInt(document.getElementById('setSplit1').value, 10) || 50,
+                cadence: document.getElementById('setCadence').value,
+                reminderTime: document.getElementById('setReminderTime').value || '20:00'
+            };
+            saveState();
+            render();
+            showToast('Goal setup saved!');
+        });
+
+        // Push Alerts (Graceful iframe fallback)
+        document.getElementById('pushToggleBtn').addEventListener('click', async () => {
+            if (typeof Notification === 'undefined') {
+                showToast('Push alerts restricted in this browser/iframe. Use WhatsApp Nudge.', 'warning');
+                return;
+            }
+            try {
+                const perm = await Notification.requestPermission();
+                if (perm === 'granted') {
+                    state.settings.pushEnabled = true;
+                    saveState();
+                    render();
+                    showToast('Push alerts enabled!');
+                } else {
+                    showToast('Notifications blocked. Use WhatsApp Nudge instead.', 'warning');
+                }
+            } catch (e) {
+                showToast('Iframe blocked push prompt. Use WhatsApp Nudge.', 'warning');
+            }
+        });
+
+        // Export / Import
+        function downloadFile(content, filename, mime) {
+            try {
+                const blob = new Blob([content], { type: mime });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = filename;
+                document.body.appendChild(a);
+                a.click();
+                document.body.removeChild(a);
+                URL.revokeObjectURL(url);
+            } catch (e) {
+                showToast('Download blocked by iframe sandbox.', 'warning');
+            }
+        }
+
+        document.getElementById('exportCsvBtn').addEventListener('click', () => {
+            const headers = ['Date', 'Saver', 'Type', 'Amount (LKR)', 'Note'];
+            const rows = state.transactions.map(tx => [
+                tx.date,
+                tx.user === 'user1' ? state.settings.user1Name : state.settings.user2Name,
+                tx.type,
+                tx.amount,
+                `"${(tx.note || '').replace(/"/g, '""')}"`
+            ]);
+            downloadFile([headers.join(','), ...rows.map(r => r.join(','))].join('\n'), `cosave-${getTodayStr()}.csv`, 'text/csv;charset=utf-8;');
+            showToast('CSV exported!');
+        });
+
+        document.getElementById('exportJsonBtn').addEventListener('click', () => {
+            downloadFile(JSON.stringify(state, null, 2), `cosave-backup-${getTodayStr()}.json`, 'application/json');
+            showToast('JSON backup exported!');
+        });
+
+        document.getElementById('importJsonInput').addEventListener('change', e => {
+            const file = e.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = ev => {
+                try {
+                    const imported = JSON.parse(ev.target.result);
+                    if (!imported.settings || !Array.isArray(imported.transactions)) throw new Error();
+                    state = imported;
+                    saveState();
+                    render();
+                    populateSetupForm();
+                    showToast('Backup imported!');
+                } catch (err) {
+                    showToast('Invalid JSON backup file.', 'error');
+                }
+            };
+            reader.readAsText(file);
+            e.target.value = '';
+        });
+
+        document.getElementById('resetDemoBtn').addEventListener('click', () => {
+            state = getDefaultState();
+            saveState();
+            render();
+            populateSetupForm();
+            showToast('Sample data reset.');
+        });
+
+        // Init
+        document.getElementById('txDate').value = getTodayStr();
+        populateSetupForm();
+        render();
+    </script>
+</body>
+</html>
