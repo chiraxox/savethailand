@@ -159,6 +159,35 @@
             white-space: nowrap;
         }
 
+        .sync-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            font-size: 10px;
+            font-weight: 700;
+            padding: 3px 8px;
+            border-radius: var(--radius-pill);
+            background: var(--amber-soft);
+            color: var(--amber);
+            border: 1px solid var(--amber-border);
+            white-space: nowrap;
+        }
+        .sync-badge.live {
+            background: var(--emerald-soft);
+            color: #6ee7b7;
+            border-color: var(--emerald-border);
+        }
+        .sync-badge.offline {
+            background: var(--rose-soft);
+            color: #fda4af;
+            border-color: var(--rose-border);
+        }
+        .sync-dot {
+            width: 6px;
+            height: 6px;
+            border-radius: 50%;
+            background: currentColor;
+        }
         /* Inline Toast Banner (No position:fixed!) */
         .inline-toast {
             display: none;
@@ -807,10 +836,14 @@
                         <h1 class="brand-title">CoSave</h1>
                         <span id="cadenceBadge" class="cadence-pill">Daily</span>
                     </div>
-                    <p id="headerGoalTitle" class="goal-subtitle">Thailand Trip Fund</p>
+                    <p id="headerGoalTitle" class="goal-subtitle">Thailand Trip</p>
                 </div>
             </div>
-            <div class="header-badge-right">
+            <div class="header-badge-right" style="gap: 5px;">
+                <span id="syncBadge" class="sync-badge">
+                    <span class="sync-dot"></span>
+                    <span id="syncBadgeText">Syncing...</span>
+                </span>
                 <span id="jointStreakChip" class="streak-chip" title="Combined joint streak">
                     <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M13 2s4 4.1 4 8a5 5 0 0 1-10 0c0-1.6.7-3.4 1.8-5.1C9.5 6.8 10.6 7 11.4 6 12.1 5 12.5 3.6 13 2Z"/></svg>
                     <span id="jointStreakText">0 streak</span>
@@ -1007,8 +1040,8 @@
         <section id="panel-history" class="tab-panel">
             <div class="card">
                 <div class="meta-row">
-                    <p class="card-label">Transaction Ledger</p>
-                    <span id="ledgerCountLabel" style="font-size:11px;">0 entries</span>
+                    <p class="card-label">Transaction History</p>
+                    <span id="ledgerCountLabel" style="font-size:11px; color:var(--text-dim); font-weight:700;">0 entries</span>
                 </div>
 
                 <div class="filter-row">
@@ -1023,17 +1056,21 @@
                 </div>
 
                 <div id="ledgerList" class="ledger-list"></div>
-                <div id="emptyLedger" class="empty-state" style="display:none;">
-                    No transactions here yet. Tap <strong>Log</strong> to add your share!
-                </div>
+                <div id="emptyLedger" class="empty-state" style="display:none;">No transactions found.</div>
             </div>
         </section>
 
         <!-- TAB 4: SETUP -->
         <section id="panel-setup" class="tab-panel">
             <div class="card">
-                <p class="card-label">Goal Configuration</p>
+                <div class="meta-row">
+                    <p class="card-label">Goal Configuration</p>
+                </div>
                 <form id="settingsForm" style="display:flex; flex-direction:column; gap:11px;">
+                    <div class="field">
+                        <label for="setRoomCode">Cloud Sync Room Code (share with friend)</label>
+                        <input id="setRoomCode" class="input" type="text" required placeholder="thailand-trip">
+                    </div>
                     <div class="field">
                         <label for="setGoalTitle">Goal Name</label>
                         <input id="setGoalTitle" class="input" type="text" required>
@@ -1087,7 +1124,11 @@
 
             <!-- Alerts & Backup -->
             <div class="card">
-                <p class="card-label">Notifications & Data</p>
+                <p class="card-label">Cloud Sync, Alerts & Data</p>
+                <div id="cloudStatusBox" class="note-box">
+                    Connecting to Firebase Firestore (<code>savethailand-cb81f</code>)...
+                </div>
+                <button type="button" id="reconnectCloudBtn" class="btn btn-dark">Reconnect Cloud Sync</button>
                 <button type="button" id="pushToggleBtn" class="btn btn-dark">Enable Push Alerts</button>
                 <div id="pushNote" class="note-box">
                     Tip: Some mobile browsers block Notification API popups inside Google Sites iframes. Use the <strong>WhatsApp Nudge</strong> buttons for reliable reminders.
@@ -1106,19 +1147,112 @@
         </section>
 
         <footer class="footer-tip">
-            Google Sites Tip: Embed via <strong>Insert &rarr; Embed &rarr; Embed code</strong>. Saved locally on this device.
+            Google Sites Tip: Embed via <strong>Insert &rarr; Embed &rarr; Embed code</strong>. Real-time synced via Firebase Firestore.
         </footer>
     </main>
 
-    <script>
+    <script type="module">
         /* =========================================================
-           CoSave — Safe Iframe Storage & Logic
+           CoSave — Firebase Firestore Real-Time Sync + Offline Fallback
            ========================================================= */
-        const STORAGE_KEY = 'cosave_mobile_embed_v2';
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js";
+        import {
+            initializeFirestore,
+            doc,
+            onSnapshot,
+            setDoc
+        } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js";
+
+        const FIREBASE_CONFIG = {
+            apiKey: "AIzaSyAV4Pgc_IKkIsiRUiAcWP6MfCLH_5pVZss",
+            authDomain: "savethailand-cb81f.firebaseapp.com",
+            projectId: "savethailand-cb81f",
+            storageBucket: "savethailand-cb81f.firebasestorage.app",
+            messagingSenderId: "170480374898",
+            appId: "1:170480374898:web:6bc12e96e1c0d10b57deeb",
+            measurementId: "G-F86460NDJM"
+        };
+
+        const STORAGE_KEY = 'cosave_mobile_embed_v3';
+        const ROOM_KEY = 'cosave_room_code_v3';
         let memoryFallback = null;
         let activeFilter = 'all';
         let lastDeletedTx = null;
         let toastTimer = null;
+
+        let db = null;
+        let unsubSnapshot = null;
+        let currentRoom = 'thailand-trip';
+        let cloudStatus = 'syncing'; // 'syncing' | 'live' | 'offline'
+
+        function setSyncBadge(status, detail) {
+            cloudStatus = status;
+            const badge = document.getElementById('syncBadge');
+            const text = document.getElementById('syncBadgeText');
+            const box = document.getElementById('cloudStatusBox');
+            badge.className = 'sync-badge' + (status === 'live' ? ' live' : status === 'offline' ? ' offline' : '');
+            text.textContent = status === 'live' ? 'Live' : status === 'offline' ? 'Offline' : 'Syncing...';
+            if (box) {
+                box.innerHTML = detail || (
+                    status === 'live'
+                        ? `Connected to Firestore (<strong>savethailand-cb81f</strong>) &bull; Room: <strong>${escapeHtml(currentRoom)}</strong>`
+                        : status === 'offline'
+                            ? `Offline / local mode active. Changes save locally and sync when reconnected.`
+                            : `Connecting to Firestore room <strong>${escapeHtml(currentRoom)}</strong>...`
+                );
+            }
+        }
+
+        function sanitizeRoomCode(code) {
+            const clean = String(code || '').trim().toLowerCase().replace(/[^a-z0-9-_]/g, '-');
+            return clean || 'thailand-trip';
+        }
+
+        function initFirebase() {
+            try {
+                const app = initializeApp(FIREBASE_CONFIG);
+                db = initializeFirestore(app, { experimentalForceLongPolling: true });
+                connectRoom(currentRoom);
+            } catch (err) {
+                setSyncBadge('offline', 'Firebase init failed. Using local device storage.');
+            }
+        }
+
+        function connectRoom(roomCode) {
+            currentRoom = sanitizeRoomCode(roomCode);
+            safeSetItem(ROOM_KEY, currentRoom);
+            if (!db) {
+                setSyncBadge('offline');
+                return;
+            }
+            if (unsubSnapshot) {
+                unsubSnapshot();
+                unsubSnapshot = null;
+            }
+            setSyncBadge('syncing');
+            try {
+                const ref = doc(db, 'cosave_goals', currentRoom);
+                unsubSnapshot = onSnapshot(ref, (snap) => {
+                    if (snap.exists()) {
+                        const data = snap.data();
+                        if (data && data.settings && Array.isArray(data.transactions)) {
+                            state = data;
+                            saveLocalOnly();
+                            render();
+                            populateSetupForm();
+                        }
+                    } else {
+                        // Seed new room with current local state
+                        setDoc(ref, state, { merge: true }).catch(() => {});
+                    }
+                    setSyncBadge('live');
+                }, () => {
+                    setSyncBadge('offline', 'Firestore read blocked or offline. Check rules / connection.');
+                });
+            } catch (e) {
+                setSyncBadge('offline');
+            }
+        }
 
         function safeGetItem(key) {
             try {
@@ -1166,7 +1300,7 @@
         function getDefaultState() {
             return {
                 settings: {
-                    goalTitle: 'Thailand Trip Fund',
+                    goalTitle: 'Thailand Trip',
                     targetAmount: 250000,
                     targetDate: addDaysStr(60),
                     user1Name: 'Prabashwara',
@@ -1186,6 +1320,7 @@
             };
         }
 
+        currentRoom = sanitizeRoomCode(safeGetItem(ROOM_KEY) || 'thailand-trip');
         let state = loadState();
 
         function loadState() {
@@ -1202,11 +1337,27 @@
             }
         }
 
-        function saveState() {
+        function saveLocalOnly() {
             try {
                 safeSetItem(STORAGE_KEY, JSON.stringify(state));
             } catch (e) {
                 // Silent safe fallback
+            }
+        }
+
+        function saveState() {
+            saveLocalOnly();
+            if (db && currentRoom) {
+                setSyncBadge('syncing');
+                setDoc(doc(db, 'cosave_goals', currentRoom), {
+                    settings: state.settings,
+                    transactions: state.transactions,
+                    updatedAt: new Date().toISOString()
+                }, { merge: true }).then(() => {
+                    setSyncBadge('live');
+                }).catch(() => {
+                    setSyncBadge('offline', 'Saved locally (cloud write failed).');
+                });
             }
         }
 
@@ -1649,6 +1800,7 @@
 
         function populateSetupForm() {
             const s = state.settings;
+            document.getElementById('setRoomCode').value = currentRoom;
             document.getElementById('setGoalTitle').value = s.goalTitle;
             document.getElementById('setTargetAmount').value = s.targetAmount;
             document.getElementById('setTargetDate').value = s.targetDate;
@@ -1666,9 +1818,11 @@
 
         document.getElementById('settingsForm').addEventListener('submit', e => {
             e.preventDefault();
+            const newRoom = sanitizeRoomCode(document.getElementById('setRoomCode').value);
+            const roomChanged = newRoom !== currentRoom;
             state.settings = {
                 ...state.settings,
-                goalTitle: document.getElementById('setGoalTitle').value.trim() || 'Shared Goal',
+                goalTitle: document.getElementById('setGoalTitle').value.trim() || 'Thailand Trip',
                 targetAmount: Math.max(100, parseFloat(document.getElementById('setTargetAmount').value) || 100000),
                 targetDate: document.getElementById('setTargetDate').value || addDaysStr(60),
                 user1Name: document.getElementById('setName1').value.trim() || 'Prabashwara',
@@ -1677,9 +1831,19 @@
                 cadence: document.getElementById('setCadence').value,
                 reminderTime: document.getElementById('setReminderTime').value || '20:00'
             };
-            saveState();
+            if (roomChanged) {
+                connectRoom(newRoom);
+                showToast(`Switched to room "${newRoom}"!`);
+            } else {
+                saveState();
+                showToast('Goal setup saved & synced!');
+            }
             render();
-            showToast('Goal setup saved!');
+        });
+
+        document.getElementById('reconnectCloudBtn').addEventListener('click', () => {
+            connectRoom(currentRoom);
+            showToast('Reconnecting to cloud...');
         });
 
         // Push Alerts (Graceful iframe fallback)
@@ -1771,6 +1935,7 @@
         document.getElementById('txDate').value = getTodayStr();
         populateSetupForm();
         render();
+        initFirebase();
     </script>
 </body>
 </html>
